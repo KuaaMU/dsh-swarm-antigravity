@@ -1,0 +1,85 @@
+{
+  "name": "@local/dsh-swarm",
+  "version": "0.2.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Native swarm coordination for DeepSeek Harness: a shared message board, member roster, @mention wake-up and an Antigravity-parity Swarm UI on top of native subagents.",
+  "icon": "./icon.svg",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "swarm",
+    "multi-agent",
+    "coordinator",
+    "subagents"
+  ],
+  "author": "KuaaMU",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KuaaMU/dsh-swarm-antigravity.git"
+  },
+  "homepage": "https://github.com/KuaaMU/dsh-swarm-antigravity#readme",
+  "bugs": {
+    "url": "https://github.com/KuaaMU/dsh-swarm-antigravity/issues"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0",
+    "dsh": "^0.3.0-rc.2"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "harness:build": "node harness/build.mjs",
+    "harness:shots": "node scripts/screenshot.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "docs",
+    "skill",
+    "README.md",
+    "README.zh-CN.md",
+    "CONTRACT.md"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "@types/react": "^18.3.28",
+    "@types/react-dom": "^18.3.7",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsdown": "^0.22.14",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "rolldown": "1.2.7"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

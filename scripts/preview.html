@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dsh-swarm — client preview</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #101216; }
+    /* Faint grid: makes the screenshot prove the page rendered, not just a flat fill. */
+    body {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    #error {
+      position: fixed;
+      left: 16px;
+      top: 16px;
+      max-width: 900px;
+      color: #d97a7a;
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <div id="error" role="alert"></div>
+
+  <script>
+    /* Fake DSH module loader: records the entry instead of executing the plugin. */
+    window.__swarmBundle = null
+    window.__ModuleLoader__ = {
+      load(entry) {
+        window.__swarmBundle = entry
+      },
+    }
+    window.addEventListener('error', (event) => {
+      const node = document.getElementById('error')
+      node.textContent = 'ERROR: ' + (event.message || String(event.error))
+    })
+  </script>
+
+  <!-- React 18 UMD builds, served from this package's devDependencies (no network). -->
+  <script src="../node_modules/react/umd/react.development.js"></script>
+  <script src="../node_modules/react-dom/umd/react-dom.development.js"></script>
+
+  <script>
+    ;(function () {
+      const React = window.React
+      const ReactDOM = window.ReactDOM
+      const jsxRuntime = {
+        Fragment: React.Fragment,
+        jsx: (type, props, key) => React.createElement(type, props, key),
+        jsxs: (type, props, key) => React.createElement(type, props, key),
+        jsxDEV: (type, props, key) => React.createElement(type, props, key),
+      }
+      const modules = {
+        react: React,
+        'react-dom': ReactDOM,
+        'react-dom/client': ReactDOM,
+        'react/jsx-runtime': jsxRuntime,
+      }
+      /* The real loader maps these ids; this shim lets the bundle run offline. */
+      window.__previewRequire = (id) => {
+        if (!Object.prototype.hasOwnProperty.call(modules, id)) {
+          throw new Error('preview: unsupported require("' + id + '")')
+        }
+        return modules[id]
+      }
+    })()
+  </script>
+
+  <!-- The built bundle calls window.__ModuleLoader__.load immediately. -->
+  <script src="../client.js"></script>
+
+  <script>
+    ;(function () {
+      const bundle = window.__swarmBundle
+      if (!bundle) throw new Error('client.js did not call window.__ModuleLoader__.load')
+      const mod = bundle.factory(window.__previewRequire)
+      const Panel = mod && mod.__preview && mod.__preview.Panel
+      if (!Panel) {
+        throw new Error('bundle did not export __preview.Panel (exports: ' + Object.keys(mod || {}).join(', ') + ')')
+      }
+      window.ReactDOM.createRoot(document.getElementById('root'))
+        .render(window.React.createElement(Panel))
+    })()
+  </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dsh-swarm — harness</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #101216; }
+    /* A faint grid so a screenshot proves the page painted, not just a flat fill. */
+    body {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #e8eaee;
+      font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    #root { width: 100%; height: 100%; }
+    /* The panel is position:fixed by design, so the page itself is only a stage. */
+    #error {
+      position: fixed; left: 16px; top: 16px; right: 16px; z-index: 9999;
+      color: #d97a7a; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body data-ready="false">
+  <div id="root"></div>
+  <div id="error" role="alert"></div>
+
+  <script>
+    /* ---- 1. fake DSH module loader (only used by the ?bundle=client path) ---- */
+    window.__swarmBundle = null
+    window.__ModuleLoader__ = { load(entry) { window.__swarmBundle = entry } }
+
+    /* Fail loudly and visibly: a blank screenshot with a silent console error is
+       exactly the failure mode this page exists to prevent. */
+    window.__harnessFail = function (message) {
+      const node = document.getElementById('error')
+      node.textContent = 'ERROR: ' + message
+      document.body.dataset.ready = 'error'
+    }
+    window.addEventListener('error', (event) => window.__harnessFail(event.message || String(event.error)))
+    window.addEventListener('unhandledrejection', (event) => window.__harnessFail(String(event.reason)))
+  </script>
+
+  <!-- ---- 2. React 18 UMD, from this package's devDependencies (no network) ---- -->
+  <script src="../node_modules/react/umd/react.development.js"></script>
+  <script src="../node_modules/react-dom/umd/react-dom.development.js"></script>
+
+  <script>
+    ;(function () {
+      const React = window.React
+      const ReactDOM = window.ReactDOM
+      /* The JSX runtime the bundler emits calls into, built from UMD React so the
+         harness IIFE and a real module-loader bundle share one require map. */
+      const jsxRuntime = {
+        Fragment: React.Fragment,
+        jsx: (type, props, key) => React.createElement(type, props, key),
+        jsxs: (type, props, key) => React.createElement(type, props, key),
+        jsxDEV: (type, props, key) => React.createElement(type, props, key),
+      }
+      window.ReactJSXRuntime = jsxRuntime
+      const modules = {
+        react: React,
+        'react-dom': ReactDOM,
+        'react-dom/client': ReactDOM,
+        'react/jsx-runtime': jsxRuntime,
+      }
+      window.__previewRequire = (id) => {
+        if (!Object.prototype.hasOwnProperty.call(modules, id)) {
+          throw new Error('harness: unsupported require("' + id + '")')
+        }
+        return modules[id]
+      }
+    })()
+  </script>
+
+  <!--
+    ---- 3. the harness bundle ----
+    Built by `node harness/build.mjs` from harness/main.tsx into .tmp/harness/.
+    It imports the REAL panel (src/client/index.tsx) and the fixture, and stubs
+    fetch/EventSource. A missing bundle is a build error, not a blank page.
+  -->
+  <script src="../.tmp/harness/harness.js" onerror="window.__harnessFail('missing .tmp/harness/harness.js — run node harness/build.mjs')"></script>
+</body>
+</html>

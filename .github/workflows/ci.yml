@@ -1,0 +1,37 @@
+name: CI
+
+# The build/test toolchain (tsdown 0.22) declares Node `^22.18.0 || >=24.11.0`,
+# and the TS tests rely on Node's native type stripping, so the matrix covers
+# the two supported Node lines. DSH 0.3.0-rc.2 itself requires Node
+# `^24.22.3 || >=26.13.1`; the plugin's schema test skips cleanly here because
+# no DSH archive is installed on the runner.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Committed client bundle is up to date
+        run: git diff --exit-code -- client.js
+      - name: Build offline harness bundle
+        run: node harness/build.mjs

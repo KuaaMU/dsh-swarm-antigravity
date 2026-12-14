@@ -1,0 +1,32 @@
+# dependencies
+# no trailing slash: a symlinked node_modules is a file to git and `node_modules/`
+# would not match it
+node_modules
+.pnpm-store/
+
+# local build / verification output
+.tmp/
+.artifacts/
+.ref/
+*.tgz
+
+# editor / OS clutter
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# local environment
+.env
+.env.*
+!.env.example
+
+# test / coverage output
+coverage/
+.nyc_output/
